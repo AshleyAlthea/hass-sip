@@ -11,7 +11,7 @@
     "security_safety.doorbells_intercoms"
   ],
   "codeowners": [
-    "@eigger"
+    "@AshleyAlthea"
   ],
   "config_flow": true,
   "dependencies": [
@@ -21,7 +21,7 @@
     "media_source",
     "tts"
   ],
-  "documentation": "https://github.com/eigger/hass-sip",
+  "documentation": "https://github.com/AshleyAlthea/hass-sip",
   "integration_type": "hub",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/eigger/hass-sip/issues",
