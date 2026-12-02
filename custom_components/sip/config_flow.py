@@ -33,7 +33,7 @@ from .const import (
     CONF_REGISTER_EXPIRATION,
     CONF_LOCAL_RTP_PORT,
     CONF_OUTBOUND_PROXY,
-    CONF_ADDITIONAL_SIP_SOURCE_PORT,
+    CONF_YEASTAR_COMPATIBILITY,
     CONF_AUTH_USERNAME,
     DEFAULT_PORT,
     DEFAULT_REGISTER_EXPIRATION,
@@ -92,9 +92,12 @@ def _build_schema(
             vol.Required(CONF_SERVER, default=_default(CONF_SERVER)): cv.string,
             vol.Optional(CONF_PORT, default=_default(CONF_PORT, DEFAULT_PORT)): cv.port,
             vol.Optional(
-                CONF_ADDITIONAL_SIP_SOURCE_PORT,
-                default=_default(CONF_ADDITIONAL_SIP_SOURCE_PORT, 0),
-            ): vol.All(vol.Coerce(int), vol.Range(min=0, max=65535)),
+                CONF_YEASTAR_COMPATIBILITY,
+                default=_default(
+                    CONF_YEASTAR_COMPATIBILITY,
+                    bool(_default("additional_sip_source_port", 0)),
+                ),
+            ): bool,
             vol.Required(CONF_USERNAME, default=_default(CONF_USERNAME)): cv.string,
             password_key: _password_selector(),
             vol.Optional(
@@ -204,7 +207,7 @@ async def async_validate_sip_registration(
         username=user_input[CONF_USERNAME],
         password=user_input[CONF_PASSWORD],
         auth_username=user_input.get(CONF_AUTH_USERNAME, ""),
-        additional_sip_source_port=user_input.get(CONF_ADDITIONAL_SIP_SOURCE_PORT, 0),
+        yeastar_compatibility=user_input.get(CONF_YEASTAR_COMPATIBILITY, False),
         domain=user_input.get(CONF_DOMAIN, ""),
         caller_id=user_input.get(CONF_CALLER_ID, ""),
         outbound_proxy=user_input.get(CONF_OUTBOUND_PROXY, ""),

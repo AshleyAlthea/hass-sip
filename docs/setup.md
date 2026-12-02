@@ -151,9 +151,8 @@ remove_existing=yes
 
 ### Yeastar P520 with split SIP ports
 
-If the P520 accepts registration on UDP 5060 but sends SIP requests from
-a different port, open the SIP Client account's **Reconfigure** form.
-Keep **Port** set to the registrar port and set **Additional SIP source
-port** to the source port seen in the PBX capture (5082 on the tested
-P520). The extra port accepts SIP requests from the same PBX address only.
-Leave the setting at 0 for accounts that use one SIP port.
+Open the SIP Client account's **Reconfigure** form and enable
+**Yeastar compatibility**. Keep **Port** set to the registrar port (usually
+UDP 5060). SIP requests from UDP 5062–5082, the default Yeastar outbound
+range, are accepted from the configured SIP server or proxy IP and answered
+on the source port. The setting is off by default.

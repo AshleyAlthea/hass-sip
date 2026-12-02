@@ -17,11 +17,11 @@
           "local_rtp_port": "Local RTP Port (Optional)",
           "media_timeout": "Media timeout (seconds, 0=disabled)",
           "max_call_duration": "Max call duration (seconds, 0=unlimited)",
-          "additional_sip_source_port": "Additional SIP source port",
+          "yeastar_compatibility": "Yeastar compatibility",
           "use_observed_address": "Use server-observed address (NAT)"
         },
         "data_description": {
-          "additional_sip_source_port": "Leave at 0 for standard SIP. Set the PBX outbound source port if it sends SIP requests from a different port on the same address (for example 5082 on a Yeastar P520).",
+          "yeastar_compatibility": "Accept SIP requests from UDP ports 5062–5082 on the configured SIP server or proxy, the default Yeastar outbound range.",
           "use_observed_address": "Enable when Home Assistant is behind NAT/SNAT toward the SIP server (for example a firewall that rewrites the source address) and calls have no audio. The address the server sees (Via received/rport) is advertised in Contact and SDP instead of the local interface address."
         }
       },
@@ -41,11 +41,11 @@
           "local_rtp_port": "Local RTP Port (Optional)",
           "media_timeout": "Media timeout (seconds, 0=disabled)",
           "max_call_duration": "Max call duration (seconds, 0=unlimited)",
-          "additional_sip_source_port": "Additional SIP source port",
+          "yeastar_compatibility": "Yeastar compatibility",
           "use_observed_address": "Use server-observed address (NAT)"
         },
         "data_description": {
-          "additional_sip_source_port": "Leave at 0 for standard SIP. Set the PBX outbound source port if it sends SIP requests from a different port on the same address (for example 5082 on a Yeastar P520).",
+          "yeastar_compatibility": "Accept SIP requests from UDP ports 5062–5082 on the configured SIP server or proxy, the default Yeastar outbound range.",
           "use_observed_address": "Enable when Home Assistant is behind NAT/SNAT toward the SIP server (for example a firewall that rewrites the source address) and calls have no audio. The address the server sees (Via received/rport) is advertised in Contact and SDP instead of the local interface address."
         }
       }

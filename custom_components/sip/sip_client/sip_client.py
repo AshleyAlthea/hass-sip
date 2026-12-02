@@ -63,7 +63,7 @@ class SipConfig:
     max_call_duration: int = 3600
     codec_preference: str = codecs.DEFAULT_PRESET
     use_observed_address: bool = False
-    additional_sip_source_port: int = 0
+    yeastar_compatibility: bool = False
 
 
 @dataclass
@@ -610,7 +610,7 @@ class SipClient:
 
         self._server_addr = server_addr
         try:
-            if self.config.additional_sip_source_port:
+            if self.config.yeastar_compatibility:
                 transport, _ = await self._loop.create_datagram_endpoint(
                     lambda: _SipProtocol(self._on_packet),
                     local_addr=(self._local_ip, 0),
@@ -634,7 +634,7 @@ class SipClient:
         if traced:
             trace.log_sip("TX", msg)
         packet = msg.encode("utf-8")
-        if not self.config.additional_sip_source_port:
+        if not self.config.yeastar_compatibility:
             self._transport.sendto(packet)
             return
         destination = self._server_addr
@@ -2123,9 +2123,12 @@ class SipClient:
     # -- packet dispatch ------------------------------------------------
     def _on_packet(self, data: bytes, addr: tuple[str, int] | None = None) -> None:
         alternate = False
-        if self.config.additional_sip_source_port and addr != self._server_addr:
-            if self._server_addr is None or addr != (
-                self._server_addr[0], self.config.additional_sip_source_port
+        if self.config.yeastar_compatibility and addr != self._server_addr:
+            if (
+                addr is None
+                or self._server_addr is None
+                or addr[0] != self._server_addr[0]
+                or not 5062 <= addr[1] <= 5082
             ):
                 return
             alternate = True

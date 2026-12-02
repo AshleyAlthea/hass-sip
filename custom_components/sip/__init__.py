@@ -44,7 +44,7 @@ from .const import (
     CONF_SERVER,
     CONF_USERNAME,
     CONF_OUTBOUND_PROXY,
-    CONF_ADDITIONAL_SIP_SOURCE_PORT,
+    CONF_YEASTAR_COMPATIBILITY,
     CONF_AUTH_USERNAME,
     CONF_MEDIA_TIMEOUT,
     CONF_USE_OBSERVED_ADDRESS,
@@ -273,7 +273,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         username=config[CONF_USERNAME],
         password=config[CONF_PASSWORD],
         auth_username=config.get(CONF_AUTH_USERNAME, ""),
-        additional_sip_source_port=config.get(CONF_ADDITIONAL_SIP_SOURCE_PORT, 0),
+        yeastar_compatibility=config.get(
+            CONF_YEASTAR_COMPATIBILITY, bool(config.get("additional_sip_source_port"))
+        ),
         domain=config.get(CONF_DOMAIN, ""),
         caller_id=config.get(CONF_CALLER_ID, ""),
         outbound_proxy=config.get(CONF_OUTBOUND_PROXY, ""),
