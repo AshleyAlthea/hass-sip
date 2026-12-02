@@ -63,6 +63,7 @@ class SipConfig:
     max_call_duration: int = 3600
     codec_preference: str = codecs.DEFAULT_PRESET
     use_observed_address: bool = False
+    additional_sip_source_port: int = 0
 
 
 @dataclass
@@ -287,11 +288,11 @@ def _fmt_diag_endpoint(addr: tuple[str, int] | None) -> str | None:
 
 
 class _SipProtocol(asyncio.DatagramProtocol):
-    def __init__(self, on_packet: Callable[[bytes], None]) -> None:
+    def __init__(self, on_packet: Callable[[bytes, tuple[str, int]], None]) -> None:
         self._on_packet = on_packet
 
     def datagram_received(self, data: bytes, addr) -> None:
-        self._on_packet(data)
+        self._on_packet(data, addr)
 
     def error_received(self, exc) -> None:
         _LOGGER.debug("SIP socket error: %s", exc)
@@ -309,6 +310,9 @@ class SipClient:
 
         self._loop = asyncio.get_running_loop()
         self._transport: asyncio.DatagramTransport | None = None
+        self._server_addr: tuple[str, int] | None = None
+        self._packet_source: tuple[str, int] | None = None
+        self._incoming_source: tuple[str, int] | None = None
         self._local_ip = ""
         self._warned_observed_ip = ""
         self._observed_ip = ""
@@ -604,11 +608,18 @@ class SipClient:
         finally:
             probe.close()
 
+        self._server_addr = server_addr
         try:
-            transport, _ = await self._loop.create_datagram_endpoint(
-                lambda: _SipProtocol(self._on_packet),
-                remote_addr=server_addr,
-            )
+            if self.config.additional_sip_source_port:
+                transport, _ = await self._loop.create_datagram_endpoint(
+                    lambda: _SipProtocol(self._on_packet),
+                    local_addr=(self._local_ip, 0),
+                )
+            else:
+                transport, _ = await self._loop.create_datagram_endpoint(
+                    lambda: _SipProtocol(self._on_packet),
+                    remote_addr=server_addr,
+                )
         except OSError as err:
             _LOGGER.warning("SIP connect failed: %s", err)
             return False
@@ -622,7 +633,16 @@ class SipClient:
             return
         if traced:
             trace.log_sip("TX", msg)
-        self._transport.sendto(msg.encode("utf-8"))
+        packet = msg.encode("utf-8")
+        if not self.config.additional_sip_source_port:
+            self._transport.sendto(packet)
+            return
+        destination = self._server_addr
+        if msg.startswith("SIP/2.0 "):
+            destination = self._packet_source or self._incoming_source or destination
+        elif msg.startswith("BYE ") and not self._outbound:
+            destination = self._incoming_source or destination
+        self._transport.sendto(packet, destination)
 
     def _emit(self, name: str, *args) -> None:
         """Invoke a user callback, never letting its failure break SIP logic."""
@@ -1613,6 +1633,7 @@ class SipClient:
                 return
             self._outbound = False
             self._incoming_invite = m
+            self._incoming_source = self._packet_source
             self._d_call_id = m.header("Call-ID")
             self._d_local_tag = sm.gen_tag()
             self._d_local = m.header("To")
@@ -1938,6 +1959,7 @@ class SipClient:
         self._media_session += 1
         self._spawn(self._stop_media_session(ended_session))
         self._set_state(SipState.REGISTERED if self.registered else SipState.IDLE)
+        self._incoming_source = None
         self._emit("on_call_ended", reason)
 
     def _arm_max_duration(self) -> None:
@@ -2099,7 +2121,15 @@ class SipClient:
             self._emit("on_playback_error", _public_playback_error(err))
 
     # -- packet dispatch ------------------------------------------------
-    def _on_packet(self, data: bytes) -> None:
+    def _on_packet(self, data: bytes, addr: tuple[str, int] | None = None) -> None:
+        alternate = False
+        if self.config.additional_sip_source_port and addr != self._server_addr:
+            if self._server_addr is None or addr != (
+                self._server_addr[0], self.config.additional_sip_source_port
+            ):
+                return
+            alternate = True
+        self._packet_source = addr
         # A single malformed packet or a downstream handler error must never
         # take down the UDP listener or the integration.
         try:
@@ -2109,6 +2139,8 @@ class SipClient:
             except Exception:
                 trace.log_sip("RX", raw)  # keep unparseable packets in the trace
                 raise
+            if alternate and not m.is_request:
+                return
             if m.is_request and m.method == "OPTIONS":
                 self._handle_options(m, raw)  # traces itself
                 return
@@ -2126,3 +2158,5 @@ class SipClient:
                 self._handle_invite_response(m)
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Error handling SIP packet (ignored)")
+        finally:
+            self._packet_source = None
